@@ -15,20 +15,76 @@ contract LimitSwap {
     IExchangeRouter constant exchangeRouter = IExchangeRouter(EXCHANGE_ROUTER);
 
     // Task 1 - Receive execution fee refund from GMX
+    receive() external payable {}
 
     // Task 2 - Create a limit order to swap USDC to WETH
-    function createLimitOrder(uint256 usdcAmount, uint256 maxEthPrice)
-        external
-        payable
-        returns (bytes32 key)
-    {
+    function createLimitOrder(
+        uint256 usdcAmount,
+        uint256 maxEthPrice
+    ) external payable returns (bytes32 key) {
         uint256 executionFee = 0.1 * 1e18;
         usdc.transferFrom(msg.sender, address(this), usdcAmount);
 
         // Task 2.1 - Send execution fee to the order vault
-
+        exchangeRouter.sendWnt{value: executionFee}({
+            receiver: ORDER_VAULT,
+            amount: executionFee
+        });
         // Task 2.2 - Send USDC to the order vault
-
+        usdc.approve(ROUTER, usdcAmount);
+        exchangeRouter.sendTokens({
+            token: USDC,
+            receiver: ORDER_VAULT,
+            amount: usdcAmount
+        });
         // Task 2.3 - Create an order to swap USDC to WETH
+        // hint - set the initialCollateralToken to USDC
+        // swap path can be any GM token that has WETH and USDC
+        // calculates the appripriate minOutputAmount based on the price limit maxEthPrice
+        // maxEthPrice has 8 decimals
+        // USDC has 6 decimals
+        // Assume 1 USDC = 1 USD
+        // WETH has 18 decimals
+        // returns the order key (ID) for future reference
+
+        // orderType = 1 (LimitSwap)
+        address[] memory swapPath = new address[](1);
+        swapPath[0] = GM_TOKEN_ETH_WETH_USDC;
+
+        // usdc amount = 1e6 * 1e20 / 1e18 = 1e18 (WETH)
+        uint256 minOutputAmount = (usdcAmount * 1e20) / maxEthPrice;
+
+        return
+            exchangeRouter.createOrder(
+                IBaseOrderUtils.CreateOrderParams({
+                    addresses: IBaseOrderUtils.CreateOrderParamsAddresses({
+                        receiver: address(this),
+                        cancellationReceiver: address(0),
+                        callbackContract: address(0),
+                        uiFeeReceiver: address(0),
+                        market: address(0),
+                        initialCollateralToken: USDC,
+                        swapPath: swapPath
+                    }),
+                    numbers: IBaseOrderUtils.CreateOrderParamsNumbers({
+                        sizeDeltaUsd: 0,
+                        initialCollateralDeltaAmount: 0,
+                        triggerPrice: 0,
+                        acceptablePrice: 0,
+                        executionFee: executionFee,
+                        callbackGasLimit: 0,
+                        minOutputAmount: minOutputAmount,
+                        validFromTime: 0
+                    }),
+                    orderType: Order.OrderType.LimitSwap,
+                    decreasePositionSwapType: Order
+                        .DecreasePositionSwapType
+                        .NoSwap,
+                    isLong: false,
+                    shouldUnwrapNativeToken: false,
+                    autoCancel: false,
+                    referralCode: bytes32(uint256(0))
+                })
+            );
     }
 }

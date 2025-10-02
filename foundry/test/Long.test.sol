@@ -69,10 +69,15 @@ contract LongTest is Test {
         uint256 leverage = 10;
         weth.approve(address(long), wethAmount);
 
-        bytes32 longOrderKey =
-            long.createLongOrder{value: executionFee}(leverage, wethAmount);
+        bytes32 longOrderKey = long.createLongOrder{value: executionFee}(
+            leverage,
+            wethAmount
+        );
 
-        Order.Props memory longOrder = reader.getOrder(DATA_STORE, longOrderKey);
+        Order.Props memory longOrder = reader.getOrder(
+            DATA_STORE,
+            longOrderKey
+        );
         assertEq(longOrder.addresses.receiver, address(long), "order receiver");
         assertEq(
             uint256(longOrder.numbers.orderType),
@@ -133,18 +138,19 @@ contract LongTest is Test {
         console.log("pos.sizeInUsd %e", position.numbers.sizeInUsd);
         console.log("pos.sizeInTokens %e", position.numbers.sizeInTokens);
         console.log(
-            "pos.collateralAmount %e", position.numbers.collateralAmount
+            "pos.collateralAmount %e",
+            position.numbers.collateralAmount
         );
 
         assertApproxEqRel(
             position.numbers.sizeInUsd,
             leverage * ethPrice * wethAmount * 1e4,
-            1e18 * 2 / 100,
+            (1e18 * 2) / 100,
             "position size"
         );
         assertGe(
             position.numbers.collateralAmount,
-            wethAmount * 99 / 100,
+            (wethAmount * 99) / 100,
             "position collateral amount"
         );
         assertEq(
@@ -154,7 +160,10 @@ contract LongTest is Test {
         );
 
         // Test position profit and loss
-        int256 pnl = long.getPositionPnlUsd(positionKey, ethPrice * 110 / 100);
+        int256 pnl = long.getPositionPnlUsd(
+            positionKey,
+            (ethPrice * 110) / 100
+        );
         console.log("pnl %e", pnl);
         assertGt(pnl, 0, "profit <= 0");
 
@@ -162,9 +171,15 @@ contract LongTest is Test {
         skip(1);
         bytes32 closeOrderKey = long.createCloseOrder();
 
-        Order.Props memory closeOrder =
-            reader.getOrder(DATA_STORE, closeOrderKey);
-        assertEq(closeOrder.addresses.receiver, address(long), "order receiver");
+        Order.Props memory closeOrder = reader.getOrder(
+            DATA_STORE,
+            closeOrderKey
+        );
+        assertEq(
+            closeOrder.addresses.receiver,
+            address(long),
+            "order receiver"
+        );
         assertEq(
             uint256(closeOrder.numbers.orderType),
             uint256(Order.OrderType.MarketDecrease),
@@ -226,7 +241,8 @@ contract LongTest is Test {
         console.log("pos.sizeInUsd %e", position.numbers.sizeInUsd);
         console.log("pos.sizeInTokens %e", position.numbers.sizeInTokens);
         console.log(
-            "pos.collateralAmount %e", position.numbers.collateralAmount
+            "pos.collateralAmount %e",
+            position.numbers.collateralAmount
         );
 
         assertEq(position.numbers.sizeInUsd, 0, "position size != 0");

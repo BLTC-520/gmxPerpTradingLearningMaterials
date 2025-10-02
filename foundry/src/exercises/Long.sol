@@ -28,48 +28,210 @@ contract Long {
     }
 
     // Task 1 - Receive execution fee refund from GMX
-
+    receive() external payable {}
     // Task 2 - Create an order to long ETH with WETH collateral
-    function createLongOrder(uint256 leverage, uint256 wethAmount)
-        external
-        payable
-        returns (bytes32 key)
-    {
+    function createLongOrder(
+        uint256 leverage,
+        uint256 wethAmount
+    ) external payable returns (bytes32 key) {
         uint256 executionFee = 0.1 * 1e18;
         weth.transferFrom(msg.sender, address(this), wethAmount);
 
         // Task 2.1 - Send execution fee to the order vault
-
+        exchangeRouter.sendWnt{value: executionFee}({
+            receiver: ORDER_VAULT,
+            amount: executionFee
+        });
         // Task 2.2 - Send WETH to the order vault
-
+        weth.approve(ROUTER, wethAmount);
+        exchangeRouter.sendTokens({
+            token: WETH,
+            receiver: ORDER_VAULT,
+            amount: wethAmount
+        });
         // Task 2.3 - Create an order
+
+        // ethPrice : 1e8 (from oracle)
+        // wethAmount (in wei) = 1e18
+        // sizeDeltaUsd => expected to be 1e30
+        // leverage = unitless (1)
+
+        // calculate sizeDeltaUsd
+        // sizeDeltaUsd = wethAmount * ethPrice * leverage;
+        // result will have 18 + 8 = 26 decimals
+        // But sizeDeltaUsd needs 30 decimals. need to scale up by 1e4:
+
+        uint256 ethPrice = oracle.getPrice(CHAINLINK_ETH_USD);
+        uint256 sizeDeltaUsd = wethAmount * ethPrice * leverage * 1e4;
+
+        // `acceptablePrice` has 12 decimals (1e12 = 1 USD)
+        // scale four more up, 101/100 => 1%
+        uint256 acceptablePrice = ((ethPrice * 1e4) * 101) / 100;
+
+        return
+            exchangeRouter.createOrder(
+                IBaseOrderUtils.CreateOrderParams({
+                    addresses: IBaseOrderUtils.CreateOrderParamsAddresses({
+                        receiver: address(this),
+                        cancellationReceiver: address(0),
+                        callbackContract: address(0),
+                        uiFeeReceiver: address(0),
+                        market: GM_TOKEN_ETH_WETH_USDC,
+                        initialCollateralToken: WETH,
+                        swapPath: new address[](0)
+                    }),
+                    numbers: IBaseOrderUtils.CreateOrderParamsNumbers({
+                        sizeDeltaUsd: sizeDeltaUsd,
+                        initialCollateralDeltaAmount: 0,
+                        triggerPrice: 0,
+                        acceptablePrice: acceptablePrice,
+                        executionFee: executionFee,
+                        callbackGasLimit: 0,
+                        minOutputAmount: 0,
+                        validFromTime: 0
+                    }),
+                    // 2
+                    orderType: Order.OrderType.MarketIncrease,
+                    decreasePositionSwapType: Order
+                        .DecreasePositionSwapType
+                        .NoSwap,
+                    isLong: true,
+                    shouldUnwrapNativeToken: false,
+                    autoCancel: false,
+                    referralCode: bytes32(uint256(0))
+                })
+            );
     }
 
     // Task 3 - Get position key
-    function getPositionKey() public view returns (bytes32 key) {}
+    function getPositionKey() public view returns (bytes32 key) {
+        return
+            Position.getPositionKey({
+                account: address(this),
+                market: GM_TOKEN_ETH_WETH_USDC,
+                collateralToken: WETH,
+                isLong: true
+            });
+    }
 
     // Task 4 - Get position
-    function getPosition(bytes32 key)
-        public
-        view
-        returns (Position.Props memory)
-    {}
+    function getPosition(
+        bytes32 key
+    ) public view returns (Position.Props memory) {
+        return reader.getPositionKey(address(dataStore), key);
+    }
+
+    /* function getPositionPnlUsd(
+        address dataStore,
+        Market.Props memory market,
+        MarketUtils.MarketPrices memory prices,
+        bytes32 positionKey,
+        uint256 sizeDeltaUsd
+    ) external view returns (int256, int256, uint256); */
 
     // Task 5 - Get position profit and loss
-    function getPositionPnlUsd(bytes32 key, uint256 ethPrice)
-        external
-        view
-        returns (int256)
-    {}
+    function getPositionPnlUsd(
+        bytes32 key,
+        uint256 ethPrice
+    ) external view returns (int256) {
+        // get the position(key) => uniqueID of the trade
+        // fetches all the details of the position
+        Position.Props memory position = getPosition(key);
+
+        // Define the market prices structure
+        MarketUtils.MarketPrices memory prices = MarketUtils.MarketPrices({
+            indexTokenPrice: Price.props({
+                // eth price = 1e8
+                // weth = 1e18
+                // your position size or swap amounts are in WETH units (1e18)
+                // GMX internal scale (1e30) / (Chainlink decimals 1e8 * WETH decimals 1e18)
+                // Multiply/divide to scale it to 30 decimals because GMX uses high precision internally (30)
+                min: (((ethPrice * 1e30) / (1e8 * 1e18)) * 99) / 100,
+                max: (((ethPrice * 1e30) / (1e8 * 1e18)) * 101) / 100
+            }),
+            longTokenPrice: Price.props({
+                min: (((ethPrice * 1e30) / (1e8 * 1e18)) * 99) / 100,
+                max: (((ethPrice * 1e30) / (1e8 * 1e18)) * 101) / 100
+            }),
+            shortTokenPrice: Price.props({
+                // usdc = 1e6
+                // GMX internal scale (1e30) / (Chainlink decimals 1e8 * USDC decimals 1e6)
+                min: (((1 * 1e30) / (1e8 * 1e6)) * 99) / 100,
+                max: (((1 * 1e30) / (1e8 * 1e6)) * 101) / 100
+            })
+        });
+
+        (
+            int256 positionPnlUsd,
+            int256 uncappedPositionPnlUsd,
+            uint256 sizeDeltaInTokens
+        ) = reader.getPositionPnlUsd({
+                dataStore: address(dataStore),
+                market: Market.Props({
+                    marketToken: GM_TOKEN_ETH_WETH_USDC,
+                    indexToken: WETH,
+                    longToken: WETH,
+                    shortToken: USDC
+                }),
+                prices: prices,
+                positionKey: key,
+                sizeDeltaUsd: position.numbers.sizeInUsd
+            });
+    }
 
     // Task 6 - Create an order to close the long position created by this contract
     function createCloseOrder() external payable returns (bytes32 key) {
         uint256 executionFee = 0.1 * 1e18;
 
         // Task 6.1 - Get position
+        Position.Props memory position = getPosition(getPositionKey());
+        require(position.numbers.sizeInUsd > 0, "position size = 0");
 
         // Task 6.2 - Send execution fee to the order vault
-
+        exchangeRouter.sendWnt{value: executionFee}({
+            receiver: ORDER_VAULT,
+            amount: executionFee
+        });
         // Task 6.3 - Create an order
+        // q: what order type to be created? MarketDecrease (4 in enum)
+        // any extra params to be created?
+        // withdraw of all collateral
+        // acceptablePrice at 1% below current price of ETH
+        // remember ethPrice is 1e8 * 1e4 = 1e12 (scale fro acceptable price)
+        uint256 ethPrice = oracle.getPrice(CHAINLINK_ETH_USD);
+        uint256 acceptablePrice = (ethPrice * 1e4 * 99) / 100; // 1% below current price
+
+        exchangeRouter.createOrder(
+            IBaseOrderUtils.CreateOrderParams({
+                addresses: IBaseOrderUtils.CreateOrderParamsAddresses({
+                    receiver: address(this),
+                    cancellationReceiver: address(0),
+                    callbackContract: address(0),
+                    uiFeeReceiver: address(0),
+                    market: GM_TOKEN_ETH_WETH_USDC,
+                    initialCollateralToken: WETH,
+                    swapPath: new address[](0)
+                }),
+                numbers: IBaseOrderUtils.CreateOrderParamsNumbers({
+                    sizeDeltaUsd: position.numbers.sizeInUsd,
+                    initialCollateralDeltaAmount: position
+                        .numbers
+                        .collateralAmount,
+                    triggerPrice: 0,
+                    acceptablePrice: acceptablePrice,
+                    executionFee: executionFee,
+                    callbackGasLimit: 0,
+                    minOutputAmount: 0,
+                    validFromTime: 0
+                }),
+                // 4
+                orderType: Order.OrderType.MarketDecrease,
+                decreasePositionSwapType: Order.DecreasePositionSwapType.NoSwap,
+                isLong: true,
+                shouldUnwrapNativeToken: false,
+                autoCancel: false,
+                referralCode: bytes32(uint256(0))
+            })
+        );
     }
 }

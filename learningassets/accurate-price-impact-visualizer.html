@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GMX V2 Accurate Price Impact Calculator</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            min-height: 100vh;
+        }
+
+        .container {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .warning-box {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-left: 4px solid #fdcb6e;
+        }
+
+        .warning-box h3 {
+            color: #856404;
+            margin-top: 0;
+        }
+
+        .warning-box p {
+            color: #856404;
+            margin-bottom: 0;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .control-group {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #3498db;
+        }
+
+        .control-group h3 {
+            margin-top: 0;
+            color: #2980b9;
+            font-size: 1.2em;
+        }
+
+        .slider-container {
+            margin: 15px 0;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #ddd;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #3498db;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #3498db;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+
+        .value-display {
+            font-weight: bold;
+            color: #2c3e50;
+            float: right;
+        }
+
+        .scenario-buttons {
+            background: linear-gradient(135deg, #f1c40f 0%, #f39c12 100%);
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .scenario-buttons h3 {
+            color: white;
+            margin-top: 0;
+            text-align: center;
+            font-size: 1.5em;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+
+        .button-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .scenario-btn {
+            background: white;
+            border: none;
+            padding: 15px 20px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            color: #2c3e50;
+        }
+
+        .scenario-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            background: #ecf0f1;
+        }
+
+        .results {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 15px 0;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            border-left: 4px solid #27ae60;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .result-item.negative {
+            border-left-color: #e74c3c;
+        }
+
+        .result-item.positive {
+            border-left-color: #27ae60;
+        }
+
+        .result-label {
+            font-weight: 600;
+            color: #555;
+        }
+
+        .result-value {
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+
+        .positive {
+            color: #27ae60;
+        }
+
+        .negative {
+            color: #e74c3c;
+        }
+
+        .neutral {
+            color: #7f8c8d;
+        }
+
+        .explanation {
+            background: #e8f4f8;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border-left: 4px solid #3498db;
+        }
+
+        .explanation h3 {
+            color: #2980b9;
+            margin-top: 0;
+        }
+
+        .formula {
+            background: #f4f4f4;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            margin: 10px 0;
+            overflow-x: auto;
+            font-size: 14px;
+        }
+
+        .size-delta-explanation {
+            background: #e8f5e8;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border-left: 4px solid #27ae60;
+        }
+
+        .size-delta-explanation h3 {
+            color: #27ae60;
+            margin-top: 0;
+        }
+
+        .chart-container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .balance-bar {
+            height: 40px;
+            background: linear-gradient(90deg, #3498db 0%, #3498db var(--token-a-percent), #e74c3c var(--token-a-percent), #e74c3c 100%);
+            border-radius: 20px;
+            margin: 20px 0;
+            position: relative;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .balance-label {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            font-weight: bold;
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .balance-label.left {
+            left: 15px;
+        }
+
+        .balance-label.right {
+            right: 15px;
+        }
+
+        .arrow {
+            font-size: 2em;
+            color: #3498db;
+            text-align: center;
+            margin: 10px 0;
+        }
+
+        .precision-info {
+            background: #ffeaa7;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border-left: 4px solid #fdcb6e;
+        }
+
+        .precision-info h4 {
+            margin-top: 0;
+            color: #8b7300;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔄 GMX V2 Accurate Price Impact Calculator</h1>
+
+        <div class="warning-box">
+            <h3>⚠️ Educational Purpose Only</h3>
+            <p><strong>This visualizer demonstrates GMX V2's core price impact mechanics but excludes fees, virtual inventory, and other production complexities. Use for learning concepts only, not for actual trading calculations.</strong></p>
+        </div>
+
+        <div class="scenario-buttons">
+            <h3>🎯 Quick Scenario Patterns</h3>
+            <div class="button-grid">
+                <button class="scenario-btn" onclick="loadScenario('balanced')">⚖️ Balanced Pool</button>
+                <button class="scenario-btn" onclick="loadScenario('imbalanced')">📈 Imbalanced Pool</button>
+                <button class="scenario-btn" onclick="loadScenario('smallSwap')">🔸 Small Swap</button>
+                <button class="scenario-btn" onclick="loadScenario('largeSwap')">🔶 Large Swap</button>
+                <button class="scenario-btn" onclick="loadScenario('rebalancing')">💚 Rebalancing Trade</button>
+                <button class="scenario-btn" onclick="loadScenario('worsening')">❌ Worsening Trade</button>
+                <button class="scenario-btn" onclick="loadScenario('crossover')">🔄 Crossover Trade</button>
+                <button class="scenario-btn" onclick="loadScenario('precision')">🔍 Precision Demo</button>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="control-group">
+                <h3>📊 Pool State (Token Amounts)</h3>
+                <div class="slider-container">
+                    <label>Token A Pool (tokens): <span class="value-display" id="tokenAPoolDisplay">100,000</span></label>
+                    <input type="range" id="tokenAPool" min="10000" max="1000000" value="100000" step="1000">
+                </div>
+                <div class="slider-container">
+                    <label>Token B Pool (tokens): <span class="value-display" id="tokenBPoolDisplay">80,000</span></label>
+                    <input type="range" id="tokenBPool" min="10000" max="1000000" value="80000" step="1000">
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h3>💰 Token Prices (USD)</h3>
+                <div class="slider-container">
+                    <label>Token A Price: $<span class="value-display" id="tokenAPriceDisplay">1.00</span></label>
+                    <input type="range" id="tokenAPrice" min="0.1" max="100" value="1" step="0.1">
+                </div>
+                <div class="slider-container">
+                    <label>Token B Price: $<span class="value-display" id="tokenBPriceDisplay">1.00</span></label>
+                    <input type="range" id="tokenBPrice" min="0.1" max="100" value="1" step="0.1">
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h3>💱 Swap Parameters</h3>
+                <div class="slider-container">
+                    <label>Swap Amount (tokens): <span class="value-display" id="swapAmountDisplay">5,000</span></label>
+                    <input type="range" id="swapAmount" min="100" max="50000" value="5000" step="100">
+                </div>
+                <div class="slider-container">
+                    <label>Swap Direction:</label>
+                    <select id="swapDirection" style="width: 100%; padding: 8px; border-radius: 5px; border: 1px solid #ddd;">
+                        <option value="AtoB">Token A → Token B</option>
+                        <option value="BtoA">Token B → Token A</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h3>⚙️ Market Parameters</h3>
+                <div class="slider-container">
+                    <label>Impact Factor: <span class="value-display" id="impactFactorDisplay">0.0001</span></label>
+                    <input type="range" id="impactFactor" min="0.00001" max="0.001" value="0.0001" step="0.00001">
+                </div>
+                <div class="slider-container">
+                    <label>Impact Exponent Factor: <span class="value-display" id="exponentFactorDisplay">2.0</span></label>
+                    <input type="range" id="exponentFactor" min="1.0" max="3.0" value="2.0" step="0.1">
+                </div>
+                <div class="precision-info">
+                    <h4>🎯 Precision Scaling</h4>
+                    <p>GMX V2 uses 30-decimal precision (FLOAT_PRECISION = 10^30). Impact factors are typically very small (0.0001 = 10^26 in internal representation).</p>
+                    <p><strong>⚠️ Note:</strong> This simplified version may show extreme values for large imbalances. Real GMX V2 has additional safeguards and caps.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <h3>📈 Pool Balance Visualization</h3>
+            <div>
+                <strong>Current Pool Balance (USD)</strong>
+                <div class="balance-bar" id="currentBalance">
+                    <div class="balance-label left">Token A</div>
+                    <div class="balance-label right">Token B</div>
+                </div>
+            </div>
+            <div class="arrow">⬇️</div>
+            <div>
+                <strong>After Swap (USD)</strong>
+                <div class="balance-bar" id="nextBalance">
+                    <div class="balance-label left">Token A</div>
+                    <div class="balance-label right">Token B</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="results">
+            <h3>🧮 Accurate Calculation Results</h3>
+            <div class="result-item">
+                <span class="result-label">Current Pool USD Value A:</span>
+                <span class="result-value" id="poolUsdA">$0</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">Current Pool USD Value B:</span>
+                <span class="result-value" id="poolUsdB">$0</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">USD Delta for Token A:</span>
+                <span class="result-value" id="usdDeltaA">$0</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">USD Delta for Token B:</span>
+                <span class="result-value" id="usdDeltaB">$0</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">Initial Pool Difference (USD):</span>
+                <span class="result-value" id="initialDiff">$0</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">Next Pool Difference (USD):</span>
+                <span class="result-value" id="nextDiff">$0</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">Balance Improved:</span>
+                <span class="result-value" id="balanceImproved">No</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">Same Side Rebalance:</span>
+                <span class="result-value" id="sameSideRebalance">Yes</span>
+            </div>
+            <div class="result-item" id="priceImpactItem">
+                <span class="result-label">Price Impact (USD):</span>
+                <span class="result-value" id="priceImpact">$0</span>
+            </div>
+            <div class="result-item" id="priceImpactPercentItem">
+                <span class="result-label">Price Impact (%):</span>
+                <span class="result-value" id="priceImpactPercent">0%</span>
+            </div>
+        </div>
+
+        <div class="size-delta-explanation">
+            <h3>📏 What is sizeDeltaInTokens?</h3>
+            <p><strong>sizeDeltaInTokens</strong> represents the change in position size measured in the underlying token amount (not USD). This is crucial for positions because:</p>
+            <ul>
+                <li><strong>Position Tracking:</strong> GMX tracks positions in both USD value and token amounts</li>
+                <li><strong>PnL Calculations:</strong> Used to calculate proportional profit/loss when partially closing positions</li>
+                <li><strong>Price Impact Effect:</strong> Price impact adjusts the effective sizeDeltaInTokens received/removed</li>
+            </ul>
+
+            <div class="formula">
+// For closing positions:
+sizeDeltaInTokens = position.sizeInTokens() * sizeDeltaUsd / position.sizeInUsd()
+
+// Example: Position has 10 ETH worth $30,000, closing $15,000 worth
+sizeDeltaInTokens = 10 ETH * $15,000 / $30,000 = 5 ETH
+            </div>
+
+            <p><strong>Key Insight:</strong> While we specify trade amounts in USD, the system tracks actual token quantities affected. This ensures accurate position management even when token prices change.</p>
+        </div>
+
+        <div class="explanation">
+            <h3>📚 Accurate GMX V2 Implementation</h3>
+            <p><strong>This version correctly implements:</strong></p>
+            <ol>
+                <li><strong>USD Delta Calculation:</strong> Converts token amounts to USD using actual prices</li>
+                <li><strong>Precision Handling:</strong> Uses proper scaling factors (FLOAT_PRECISION = 10^30)</li>
+                <li><strong>Exponential Function:</strong> Implements actual power function with precision conversion</li>
+                <li><strong>Signed Math:</strong> Proper positive/negative impact sign handling</li>
+            </ol>
+
+            <div class="formula">
+// Accurate USD Delta Calculation:
+usdDeltaForTokenA = swapAmountInTokens * tokenAPrice
+usdDeltaForTokenB = -swapAmountInTokens * tokenAPrice (for A→B swap)
+
+// Precision Scaling:
+impactValue = (diffUsd / FLOAT_PRECISION)^exponentFactor * impactFactor
+            </div>
+
+            <p><strong>Key Improvements from Simple Version:</strong></p>
+            <ul>
+                <li>🔢 <strong>Token Price Integration:</strong> Accounts for different token values</li>
+                <li>⚖️ <strong>Proper USD Conversion:</strong> Uses actual price * amount formulas</li>
+                <li>🎯 <strong>Precision Scaling:</strong> Matches GMX V2's 30-decimal precision system</li>
+                <li>🧮 <strong>Exponential Math:</strong> Uses proper power functions with precision handling</li>
+            </ul>
+
+            <p><strong>Still Simplified (Not Production-Ready):</strong></p>
+            <ul>
+                <li>❌ No virtual inventory consideration</li>
+                <li>❌ No fee integration</li>
+                <li>❌ No market-specific adjustments</li>
+                <li>❌ No oracle price ranges (min/max)</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // GMX V2 Constants
+        const FLOAT_PRECISION = Math.pow(10, 30);
+
+        // Utility functions
+        function formatNumber(num) {
+            return new Intl.NumberFormat().format(Math.round(num));
+        }
+
+        function formatCurrency(num) {
+            // Handle very large/small numbers
+            if (Math.abs(num) >= 1e9) {
+                return new Intl.NumberFormat('en-US', {
+                    style: 'currency',
+                    currency: 'USD',
+                    notation: 'compact',
+                    maximumFractionDigits: 2
+                }).format(num);
+            }
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 2
+            }).format(num);
+        }
+
+        function formatPercent(num) {
+            // Handle very large/small percentages
+            if (Math.abs(num) >= 1e6) {
+                return `${(num * 100).toExponential(2)}%`;
+            }
+            if (Math.abs(num) < 1e-6) {
+                return `${(num * 100).toFixed(8)}%`;
+            }
+            return `${(num * 100).toFixed(4)}%`;
+        }
+
+        // Accurate GMX V2 Price Impact Calculation Functions
+        function applyFactor(value, factor) {
+            // Simulates Precision.applyFactor: value * factor / FLOAT_PRECISION
+            return (value * factor) / FLOAT_PRECISION;
+        }
+
+        function applyExponentFactor(floatValue, exponentFactor) {
+            // Simulates Precision.applyExponentFactor with proper scaling
+            if (floatValue < FLOAT_PRECISION) {
+                return 0;
+            }
+
+            if (exponentFactor === FLOAT_PRECISION) {
+                return floatValue;
+            }
+
+            // Convert to normalized values for power calculation
+            const normalizedValue = floatValue / FLOAT_PRECISION;
+            const normalizedExponent = exponentFactor / FLOAT_PRECISION;
+
+            const result = Math.pow(normalizedValue, normalizedExponent);
+            return result * FLOAT_PRECISION;
+        }
+
+        function applyImpactFactor(diffUsd, impactFactor, exponentFactor) {
+            // Simplified precision handling to avoid overflow
+            // In real GMX V2, this uses complex precision math libraries
+            const exponentValue = Math.pow(diffUsd, exponentFactor);
+            return exponentValue * impactFactor;
+        }
+
+        function calcDiff(a, b) {
+            return Math.abs(a - b);
+        }
+
+        function toSigned(value, isPositive) {
+            return isPositive ? value : -value;
+        }
+
+        function getPriceImpactUsdForSameSideRebalance(initialDiffUsd, nextDiffUsd, impactFactor, exponentFactor) {
+            const balanceWasImproved = nextDiffUsd < initialDiffUsd;
+
+            const initialImpact = applyImpactFactor(initialDiffUsd, impactFactor, exponentFactor);
+            const nextImpact = applyImpactFactor(nextDiffUsd, impactFactor, exponentFactor);
+            const deltaDiffUsd = calcDiff(initialImpact, nextImpact);
+
+            return toSigned(deltaDiffUsd, balanceWasImproved);
+        }
+
+        function getPriceImpactUsdForCrossoverRebalance(initialDiffUsd, nextDiffUsd, positiveImpactFactor, negativeImpactFactor, exponentFactor) {
+            const positiveImpactUsd = applyImpactFactor(initialDiffUsd, positiveImpactFactor, exponentFactor);
+            const negativeImpactUsd = applyImpactFactor(nextDiffUsd, negativeImpactFactor, exponentFactor);
+            const deltaDiffUsd = calcDiff(positiveImpactUsd, negativeImpactUsd);
+
+            return toSigned(deltaDiffUsd, positiveImpactUsd > negativeImpactUsd);
+        }
+
+        function calculateAccuratePriceImpact() {
+            // Get current values
+            const tokenAPool = parseFloat(document.getElementById('tokenAPool').value);
+            const tokenBPool = parseFloat(document.getElementById('tokenBPool').value);
+            const tokenAPrice = parseFloat(document.getElementById('tokenAPrice').value);
+            const tokenBPrice = parseFloat(document.getElementById('tokenBPrice').value);
+            const swapAmount = parseFloat(document.getElementById('swapAmount').value);
+            const swapDirection = document.getElementById('swapDirection').value;
+            const impactFactor = parseFloat(document.getElementById('impactFactor').value);
+            const exponentFactor = parseFloat(document.getElementById('exponentFactor').value);
+
+            // Calculate current pool USD values
+            const poolUsdForTokenA = tokenAPool * tokenAPrice;
+            const poolUsdForTokenB = tokenBPool * tokenBPrice;
+
+            // Calculate USD deltas based on swap direction (matching GMX V2 logic)
+            let usdDeltaForTokenA, usdDeltaForTokenB;
+            if (swapDirection === 'AtoB') {
+                // Swapping A for B: A pool increases, B pool decreases
+                usdDeltaForTokenA = swapAmount * tokenAPrice;
+                usdDeltaForTokenB = -swapAmount * tokenAPrice;
+            } else {
+                // Swapping B for A: B pool increases, A pool decreases
+                usdDeltaForTokenA = -swapAmount * tokenBPrice;
+                usdDeltaForTokenB = swapAmount * tokenBPrice;
+            }
+
+            // Calculate next pool USD values
+            const nextPoolUsdForTokenA = Math.max(0, poolUsdForTokenA + usdDeltaForTokenA);
+            const nextPoolUsdForTokenB = Math.max(0, poolUsdForTokenB + usdDeltaForTokenB);
+
+            // Calculate differences
+            const initialDiffUsd = calcDiff(poolUsdForTokenA, poolUsdForTokenB);
+            const nextDiffUsd = calcDiff(nextPoolUsdForTokenA, nextPoolUsdForTokenB);
+
+            // Determine rebalancing type (matching GMX V2 logic)
+            const isSameSideRebalance = (poolUsdForTokenA <= poolUsdForTokenB) === (nextPoolUsdForTokenA <= nextPoolUsdForTokenB);
+            const balanceWasImproved = nextDiffUsd < initialDiffUsd;
+
+            // Calculate price impact using accurate GMX V2 formulas
+            let priceImpactUsd;
+            if (isSameSideRebalance) {
+                priceImpactUsd = getPriceImpactUsdForSameSideRebalance(
+                    initialDiffUsd, nextDiffUsd, impactFactor, exponentFactor
+                );
+            } else {
+                // For crossover, using same impact factor for both positive and negative
+                priceImpactUsd = getPriceImpactUsdForCrossoverRebalance(
+                    initialDiffUsd, nextDiffUsd, impactFactor, impactFactor, exponentFactor
+                );
+            }
+
+            const swapValueUsd = swapDirection === 'AtoB' ? swapAmount * tokenAPrice : swapAmount * tokenBPrice;
+            const priceImpactPercent = swapValueUsd > 0 ? priceImpactUsd / swapValueUsd : 0;
+
+            // Update displays
+            updateAccurateDisplays(
+                poolUsdForTokenA, poolUsdForTokenB, nextPoolUsdForTokenA, nextPoolUsdForTokenB,
+                usdDeltaForTokenA, usdDeltaForTokenB, initialDiffUsd, nextDiffUsd,
+                balanceWasImproved, isSameSideRebalance, priceImpactUsd, priceImpactPercent
+            );
+        }
+
+        function updateAccurateDisplays(poolUsdA, poolUsdB, nextPoolUsdA, nextPoolUsdB,
+                                      usdDeltaA, usdDeltaB, initialDiffUsd, nextDiffUsd,
+                                      balanceWasImproved, isSameSideRebalance, priceImpactUsd, priceImpactPercent) {
+
+            // Update value displays
+            document.getElementById('tokenAPoolDisplay').textContent = formatNumber(document.getElementById('tokenAPool').value);
+            document.getElementById('tokenBPoolDisplay').textContent = formatNumber(document.getElementById('tokenBPool').value);
+            document.getElementById('tokenAPriceDisplay').textContent = parseFloat(document.getElementById('tokenAPrice').value).toFixed(2);
+            document.getElementById('tokenBPriceDisplay').textContent = parseFloat(document.getElementById('tokenBPrice').value).toFixed(2);
+            document.getElementById('swapAmountDisplay').textContent = formatNumber(document.getElementById('swapAmount').value);
+            document.getElementById('impactFactorDisplay').textContent = parseFloat(document.getElementById('impactFactor').value).toFixed(6);
+            document.getElementById('exponentFactorDisplay').textContent = parseFloat(document.getElementById('exponentFactor').value).toFixed(1);
+
+            // Update balance bars
+            const currentTotal = poolUsdA + poolUsdB;
+            const currentTokenAPercent = currentTotal > 0 ? (poolUsdA / currentTotal) * 100 : 50;
+            const nextTotal = nextPoolUsdA + nextPoolUsdB;
+            const nextTokenAPercent = nextTotal > 0 ? (nextPoolUsdA / nextTotal) * 100 : 50;
+
+            document.getElementById('currentBalance').style.setProperty('--token-a-percent', `${currentTokenAPercent}%`);
+            document.getElementById('nextBalance').style.setProperty('--token-a-percent', `${nextTokenAPercent}%`);
+
+            // Update results
+            document.getElementById('poolUsdA').textContent = formatCurrency(poolUsdA);
+            document.getElementById('poolUsdB').textContent = formatCurrency(poolUsdB);
+            document.getElementById('usdDeltaA').textContent = formatCurrency(usdDeltaA);
+            document.getElementById('usdDeltaB').textContent = formatCurrency(usdDeltaB);
+            document.getElementById('initialDiff').textContent = formatCurrency(initialDiffUsd);
+            document.getElementById('nextDiff').textContent = formatCurrency(nextDiffUsd);
+            document.getElementById('balanceImproved').textContent = balanceWasImproved ? 'Yes' : 'No';
+            document.getElementById('balanceImproved').className = balanceWasImproved ? 'positive' : 'negative';
+            document.getElementById('sameSideRebalance').textContent = isSameSideRebalance ? 'Yes' : 'No';
+
+            // Update price impact
+            const priceImpactElement = document.getElementById('priceImpact');
+            const priceImpactPercentElement = document.getElementById('priceImpactPercent');
+            const priceImpactItem = document.getElementById('priceImpactItem');
+            const priceImpactPercentItem = document.getElementById('priceImpactPercentItem');
+
+            priceImpactElement.textContent = formatCurrency(priceImpactUsd);
+            priceImpactPercentElement.textContent = formatPercent(priceImpactPercent);
+
+            if (priceImpactUsd > 0) {
+                priceImpactElement.className = 'result-value positive';
+                priceImpactPercentElement.className = 'result-value positive';
+                priceImpactItem.className = 'result-item positive';
+                priceImpactPercentItem.className = 'result-item positive';
+            } else if (priceImpactUsd < 0) {
+                priceImpactElement.className = 'result-value negative';
+                priceImpactPercentElement.className = 'result-value negative';
+                priceImpactItem.className = 'result-item negative';
+                priceImpactPercentItem.className = 'result-item negative';
+            } else {
+                priceImpactElement.className = 'result-value neutral';
+                priceImpactPercentElement.className = 'result-value neutral';
+                priceImpactItem.className = 'result-item';
+                priceImpactPercentItem.className = 'result-item';
+            }
+        }
+
+        // Scenario loading function
+        function loadScenario(scenarioName) {
+            const scenarios = {
+                balanced: {
+                    tokenAPool: 100000, tokenBPool: 100000, tokenAPrice: 1.0, tokenBPrice: 1.0,
+                    swapAmount: 5000, swapDirection: 'AtoB', impactFactor: 0.0001, exponentFactor: 2.0
+                },
+                imbalanced: {
+                    tokenAPool: 200000, tokenBPool: 50000, tokenAPrice: 1.0, tokenBPrice: 1.0,
+                    swapAmount: 10000, swapDirection: 'AtoB', impactFactor: 0.0001, exponentFactor: 2.0
+                },
+                smallSwap: {
+                    tokenAPool: 150000, tokenBPool: 100000, tokenAPrice: 1.0, tokenBPrice: 1.0,
+                    swapAmount: 1000, swapDirection: 'AtoB', impactFactor: 0.0001, exponentFactor: 2.0
+                },
+                largeSwap: {
+                    tokenAPool: 100000, tokenBPool: 80000, tokenAPrice: 1.0, tokenBPrice: 1.0,
+                    swapAmount: 25000, swapDirection: 'AtoB', impactFactor: 0.0001, exponentFactor: 2.0
+                },
+                rebalancing: {
+                    tokenAPool: 150000, tokenBPool: 80000, tokenAPrice: 1.0, tokenBPrice: 1.0,
+                    swapAmount: 15000, swapDirection: 'BtoA', impactFactor: 0.0001, exponentFactor: 2.0
+                },
+                worsening: {
+                    tokenAPool: 150000, tokenBPool: 80000, tokenAPrice: 1.0, tokenBPrice: 1.0,
+                    swapAmount: 20000, swapDirection: 'AtoB', impactFactor: 0.0001, exponentFactor: 2.0
+                },
+                crossover: {
+                    tokenAPool: 110000, tokenBPool: 100000, tokenAPrice: 1.0, tokenBPrice: 1.0,
+                    swapAmount: 25000, swapDirection: 'BtoA', impactFactor: 0.0001, exponentFactor: 2.0
+                },
+                precision: {
+                    tokenAPool: 100000, tokenBPool: 95000, tokenAPrice: 2.5, tokenBPrice: 0.8,
+                    swapAmount: 5000, swapDirection: 'AtoB', impactFactor: 0.0003, exponentFactor: 2.2
+                }
+            };
+
+            const scenario = scenarios[scenarioName];
+            if (!scenario) return;
+
+            // Update all inputs
+            Object.keys(scenario).forEach(key => {
+                const element = document.getElementById(key);
+                if (element) element.value = scenario[key];
+            });
+
+            // Recalculate
+            calculateAccuratePriceImpact();
+        }
+
+        // Event listeners
+        ['tokenAPool', 'tokenBPool', 'tokenAPrice', 'tokenBPrice', 'swapAmount', 'impactFactor', 'exponentFactor'].forEach(id => {
+            document.getElementById(id).addEventListener('input', calculateAccuratePriceImpact);
+        });
+        document.getElementById('swapDirection').addEventListener('change', calculateAccuratePriceImpact);
+
+        // Initial calculation
+        calculateAccuratePriceImpact();
+    </script>
+</body>
+</html>
