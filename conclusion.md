@@ -51,6 +51,15 @@ Key features implemented:
 
 still got some to exercise 
 
+Long and short 
+
+| Position Type | Action | Execution Price Requirement         | Purpose / Why                                                             |
+| ------------- | ------ | ----------------------------------- | ------------------------------------------------------------------------- |
+| **Long**      | Open   | `executionPrice <= acceptablePrice` | You want to **buy low**; don’t pay more than your max price.              |
+| **Long**      | Close  | `executionPrice >= acceptablePrice` | You want to **sell high**; don’t sell below your min price.               |
+| **Short**     | Open   | `executionPrice >= acceptablePrice` | You want to **sell high**; don’t sell below your min price.               |
+| **Short**     | Close  | `executionPrice <= acceptablePrice` | You want to **buy low** to cover the short; don’t pay more than your max. |
+
 ### Price Scaling Understanding
 Mastered complex decimal conversions:
 - Chainlink prices: 8 decimals (1e8)
